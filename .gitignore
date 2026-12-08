@@ -221,3 +221,35 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# ==============================
+# AirQuality_Project 專案設定
+# ==============================
+
+# 個人 API 金鑰
+/config.py
+.env
+
+# 原始資料與清理後資料
+/data/*
+!/data/.gitkeep
+
+# 分析圖表
+/charts/*
+!/charts/.gitkeep
+
+# 資料庫
+/database/*
+!/database/.gitkeep
+
+# 壓縮檔及大型資料檔案
+*.zip
+*.xml
+*.db
+*.sqlite
+*.sqlite3
+
+# Python 暫存檔
+__pycache__/
+*.pyc
