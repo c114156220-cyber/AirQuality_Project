@@ -6,3 +6,5 @@ matplotlib
 seaborn
 streamlit
 python-dotenv
+numpy
+lxml
