@@ -1126,9 +1126,276 @@ class DataAnalyzer:
         print("輸出位置：", output_path)
 
         return df
+        # 建立 SQLite3 資料庫
+    def save_to_database(
+        self,
+        clean_data,
+        daily_data,
+        combined_weather,
+        merged_data
+    ):
 
+        # 建立資料庫連線
+        with sqlite3.connect(self.db_path) as conn:
 
+            # 各測站 PM2.5 資料
+            clean_data.to_sql(
+                "pm25_station",
+                conn,
+                if_exists="replace",
+                index=False
+            )
 
+            # 每日 PM2.5 資料
+            daily_data.to_sql(
+                "pm25_daily",
+                conn,
+                if_exists="replace",
+                index=False
+            )
+
+            # 每日氣象資料
+            combined_weather.to_sql(
+                "weather_daily",
+                conn,
+                if_exists="replace",
+                index=False
+            )
+
+            # 空氣品質與氣象整合資料
+            merged_data.to_sql(
+                "merged_daily",
+                conn,
+                if_exists="replace",
+                index=False
+            )
+
+        print("\n===== SQLite3 資料庫 =====")
+        print("資料庫建立成功")
+        print("資料庫位置：", self.db_path)
+        print("已建立 4 張資料表")
+        # 儲存進階分析結果至 SQLite3
+    def save_statistics_to_database(self):
+
+        # CSV 檔案與資料表名稱對照
+        tables = {
+            "yearly_statistics": "yearly_statistics.csv",
+            "monthly_statistics": "monthly_statistics.csv",
+            "seasonal_statistics": "seasonal_statistics.csv",
+            "rainfall_statistics": "rainfall_statistics.csv",
+            "correlation_matrix": "correlation_matrix.csv",
+            "pm25_prediction": "pm25_prediction.csv"
+        }
+
+        success_count = 0
+
+        with sqlite3.connect(self.db_path) as conn:
+
+            for table_name, file_name in tables.items():
+
+                file_path = self.data_dir / file_name
+
+                # 檢查 CSV 是否存在
+                if not file_path.exists():
+                    print("找不到檔案：", file_name)
+                    continue
+
+                # 讀取分析結果
+                df = pd.read_csv(
+                    file_path,
+                    encoding="utf-8-sig"
+                )
+
+                # 寫入 SQLite 資料庫
+                df.to_sql(
+                    table_name,
+                    conn,
+                    if_exists="replace",
+                    index=False
+                )
+
+                success_count += 1
+
+                print(
+                    f"{table_name} 儲存成功，"
+                    f"共 {len(df)} 筆"
+                )
+
+        print("\n===== 進階分析資料儲存 =====")
+        print("成功建立資料表數量：", success_count)
+        print("資料庫位置：", self.db_path)
+
+        # 使用 SQL 查詢指定日期範圍的資料
+    def query_by_date(self, start_date, end_date):
+
+        sql = """
+            SELECT
+                date,
+                pm25,
+                station_count,
+                temperature,
+                humidity,
+                wind_speed,
+                rainfall
+            FROM merged_daily
+            WHERE DATE(date) BETWEEN ? AND ?
+            ORDER BY date
+        """
+
+        with sqlite3.connect(self.db_path) as conn:
+
+            result = pd.read_sql_query(
+                sql,
+                conn,
+                params=(start_date, end_date)
+            )
+
+        print("\n===== SQL 日期範圍查詢 =====")
+        print("開始日期：", start_date)
+        print("結束日期：", end_date)
+        print("查詢筆數：", len(result))
+
+        print(result.to_string(index=False))
+
+        return result
+
+        # 使用 SQL 進行季節統計分析
+    def query_seasonal_statistics(self):
+
+        sql = """
+            SELECT
+                season,
+                ROUND(AVG(pm25), 2) AS mean_pm25,
+                ROUND(MAX(pm25), 2) AS max_pm25,
+                ROUND(MIN(pm25), 2) AS min_pm25,
+                COUNT(pm25) AS valid_days
+            FROM merged_daily
+            GROUP BY season
+            ORDER BY mean_pm25 DESC
+        """
+
+        with sqlite3.connect(self.db_path) as conn:
+
+            result = pd.read_sql_query(sql, conn)
+
+        print("\n===== SQL 季節統計分析 =====")
+        print(result.to_string(index=False))
+
+        return result
+
+        # 使用 SQL 查詢高濃度日期
+    def query_high_pollution(self, threshold=35):
+
+        sql = """
+            SELECT
+                DATE(date) AS date,
+                ROUND(pm25, 2) AS pm25,
+                ROUND(temperature, 2) AS temperature,
+                ROUND(humidity, 2) AS humidity,
+                ROUND(wind_speed, 2) AS wind_speed,
+                ROUND(rainfall, 2) AS rainfall,
+                season
+            FROM merged_daily
+            WHERE pm25 >= ?
+            ORDER BY merged_daily.pm25 DESC
+        """
+
+        with sqlite3.connect(self.db_path) as conn:
+
+            result = pd.read_sql_query(
+                sql,
+                conn,
+                params=(threshold,)
+            )
+
+        print("\n===== SQL 高濃度日期查詢 =====")
+        print("PM2.5 查詢門檻：", threshold)
+        print("符合條件天數：", len(result))
+
+        print("\n濃度最高的前十筆資料：")
+        print(result.head(10).to_string(index=False))
+
+        return result
+        # SQLite3 資料庫完整性測試
+    def verify_database(self):
+
+        expected_tables = {
+            "pm25_station": 21240,
+            "pm25_daily": 1780,
+            "weather_daily": 1779,
+            "merged_daily": 1757,
+            "yearly_statistics": 5,
+            "monthly_statistics": 12,
+            "seasonal_statistics": 4,
+            "rainfall_statistics": 2,
+            "correlation_matrix": 5,
+            "pm25_prediction": 1802
+        }
+
+        print("\n===== SQLite3 資料庫最終測試 =====")
+
+        if not self.db_path.exists():
+            print("找不到資料庫")
+            return False
+
+        all_passed = True
+
+        with sqlite3.connect(self.db_path) as conn:
+
+            # 檢查資料庫完整性
+            integrity = conn.execute(
+                "PRAGMA integrity_check"
+            ).fetchone()[0]
+
+            print("資料庫完整性：", integrity)
+
+            if integrity != "ok":
+                all_passed = False
+
+            # 取得所有資料表名稱
+            tables = conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()
+
+            table_names = [row[0] for row in tables]
+
+            print("資料表總數：", len(table_names))
+
+            # 檢查資料表及資料筆數
+            for table, expected in expected_tables.items():
+
+                if table not in table_names:
+                    print(table, "不存在")
+                    all_passed = False
+                    continue
+
+                count = conn.execute(
+                    f'SELECT COUNT(*) FROM "{table}"'
+                ).fetchone()[0]
+
+                if count == expected:
+                    print(f"{table}: {count} 筆，測試通過")
+                else:
+                    print(f"{table}: {count} 筆，筆數不符")
+                    all_passed = False
+
+            # 檢查整合資料是否有重複日期
+            duplicate_count = conn.execute("""
+                SELECT COUNT(*) - COUNT(DISTINCT DATE(date))
+                FROM merged_daily
+            """).fetchone()[0]
+
+            print("重複或無效日期數量：", duplicate_count)
+
+            if duplicate_count != 0:
+                all_passed = False
+
+        if all_passed:
+            print("\nSQLite3 資料庫最終測試全部通過")
+        else:
+            print("\nSQLite3 資料庫測試未全部通過")
+
+        return all_passed
 
 
 
@@ -1178,9 +1445,23 @@ if __name__ == "__main__":
             )
 
             print(merged_data.head())
+            analyzer.save_to_database(
+                clean_data,
+                daily_data,
+                combined_weather,
+                merged_data
+            )
             correlation_data = analyzer.analyze_correlation(
                 merged_data
             )
             rainfall_data = analyzer.analyze_rainfall(
                 merged_data
             )
+            analyzer.save_statistics_to_database()
+            analyzer.query_by_date(
+        "2026-12-01",
+        "2026-12-07"
+    )
+            analyzer.query_seasonal_statistics()
+            analyzer.query_high_pollution(35)
+            analyzer.verify_database()
