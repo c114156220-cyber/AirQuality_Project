@@ -217,8 +217,175 @@ class DataAnalyzer:
         return station
 
 
+    # 讀取歷史氣象資料
+    def load_weather_yearly(self):
 
+        # 建立空清單
+        weather_list = []
+
+        # 逐年讀取 CSV
+        for year in range(2022, 2026):
+
+            file_path = f"data/weather_yearly/{year}.csv"
+
+            df = pd.read_csv(
+                file_path,
+                encoding="utf-8-sig",
+                comment="*",
+                skipinitialspace=True
+            )
+
+            print(f"{year} 年氣象資料筆數：", len(df))
+
+            weather_list.append(df)
+
+        # 合併四個年度的資料
+        weather = pd.concat(
+            weather_list,
+            ignore_index=True
+        )
+
+        print("\n歷史氣象資料讀取完成")
+        print("歷史氣象總筆數：", len(weather))
+
+        print("\n歷史氣象資料前五筆：")
+        print(weather.head())
+
+        print("\n資料欄位：")
+        print(weather.columns.tolist())
+
+        print("\n資料型態：")
+        print(weather.dtypes)
+
+        return weather
+
+
+    # 歷史氣象資料清理
+    def clean_weather_yearly(self, df):
+
+        df = df.copy()
+
+        # 統一欄位名稱
+        df = df.rename(columns={
+            "# stno": "station_id",
+            "yyyymmdd": "date",
+            "TX01": "temperature",
+            "RH01": "humidity",
+            "WD01": "wind_speed",
+            "WD02": "wind_direction",
+            "PP01": "rainfall"
+        })
+
+        # 轉換測站代碼
+        df["station_id"] = df["station_id"].astype(str)
+
+        # 轉換日期格式
+        df["date"] = pd.to_datetime(
+            df["date"].astype(str),
+            format="%Y%m%d",
+            errors="coerce"
+        )
+
+        # 檢查氣象數值
+        columns = [
+            "temperature",
+            "humidity",
+            "wind_speed",
+            "wind_direction",
+            "rainfall"
+        ]
+
+        for col in columns:
+            df[col] = pd.to_numeric(
+                df[col], errors="coerce"
+            )
+
+        print("\n歷史氣象欄位轉換完成")
+        print(df.head())
+
+        print("\n資料型態：")
+        print(df.dtypes)
+
+        print("\n各欄位缺失值數量：")
+        print(df.isnull().sum())
+
+        print("\n氣象數值統計：")
+        print(df[columns].describe())
+
+        print("\n負數氣象數值數量：")
+        print((df[columns] < 0).sum())
+
+        print("\n氣象測站代碼：")
+        print(df["station_id"].unique())
+
+        print("\n最早日期：", df["date"].min())
+        print("最新日期：", df["date"].max())
+
+        
+        # 檢查負數降雨量的種類及筆數
+        negative_rainfall = df.loc[
+            df["rainfall"] < 0, "rainfall"
+        ]
+
+        print("\n負數降雨量種類及出現次數：")
+        print(negative_rainfall.value_counts().sort_index())
+
+        # 檢查零降雨量筆數
+        print("\n零降雨量筆數：",
+              (df["rainfall"] == 0).sum())
+
+        # 檢查正數降雨量筆數
+        print("正數降雨量筆數：",
+              (df["rainfall"] > 0).sum())
+
+        # 檢查重複日期
+        print("\n重複日期筆數：",
+              df.duplicated(subset=["date"]).sum())
+
+        # 檢查目前資料筆數
+        print("目前歷史氣象資料筆數：", len(df))
+
+
+        # 記錄微量降雨筆數
+        trace_count = (df["rainfall"] == -9.8).sum()
+
+        # 將雨跡標記轉換為 0 mm
+        df.loc[df["rainfall"] == -9.8, "rainfall"] = 0.0
+
+        # 其他負數降雨量設為缺失值
+        df.loc[df["rainfall"] < 0, "rainfall"] = float("nan")
+
+        # 處理超出有效範圍的濕度
+        df.loc[
+            (df["humidity"] < 0) |
+            (df["humidity"] > 100),
+            "humidity"
+        ] = float("nan")
+
+        # 處理負數風速
+        df.loc[df["wind_speed"] < 0, "wind_speed"] = float("nan")
+
+        # 依照日期排序
+        df = df.sort_values("date").reset_index(drop=True)
+
+        # 顯示清理結果
+        print("\n歷史氣象資料清理完成")
+        print("微量降雨轉換筆數：", trace_count)
+        print("清理後資料筆數：", len(df))
+        print("剩餘負數降雨量：", (df["rainfall"] < 0).sum())
+        print("零降雨量筆數：", (df["rainfall"] == 0).sum())
+        print("正數降雨量筆數：", (df["rainfall"] > 0).sum())
+
+        print("\n清理後各欄位缺失值：")
+        print(df.isnull().sum())
+
+        print("\n清理後氣象數值統計：")
+        print(df[columns].describe())
+
+        return df
     
+
+
 
 
 
@@ -234,6 +401,13 @@ if __name__ == "__main__":
         daily_data = analyzer.calculate_daily_pm25(clean_data)
 
         station_data = analyzer.calculate_station_pm25(clean_data)
+
+    weather_yearly = analyzer.load_weather_yearly()
+
+    clean_weather = analyzer.clean_weather_yearly(weather_yearly)
+    print("\n回傳資料型態：", type(clean_weather))
+    print("回傳資料筆數：", len(clean_weather))
+
 
 
 
