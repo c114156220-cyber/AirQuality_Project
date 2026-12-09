@@ -1046,6 +1046,88 @@ class DataAnalyzer:
 
         return rainfall_stats
 
+    
+    # PM2.5 移動平均趨勢預測
+    def predict_pm25(self, daily_data):
+
+        df = daily_data.copy()
+
+        # 統一日期格式
+        df["date"] = pd.to_datetime(df["date"])
+
+        # 依日期排序
+        df = df.sort_values("date")
+
+        # 補齊日期，避免缺少日期影響移動平均
+        df = df.set_index("date").asfreq("D")
+        df = df.reset_index()
+
+        # 計算 7 日移動平均
+        df["moving_average_7"] = (
+            df["pm25"].rolling(
+                window=7,
+                min_periods=7
+            ).mean()
+        )
+
+        # 使用前七天資料預測當日濃度
+        df["predicted_pm25"] = (
+            df["moving_average_7"].shift(1)
+        )
+
+        # 計算預測誤差
+        df["error"] = (
+            df["pm25"] - df["predicted_pm25"]
+        )
+
+        # 排除無法比較的資料
+        valid = df.dropna(
+            subset=["pm25", "predicted_pm25"]
+        )
+
+        # 平均絕對誤差 MAE
+        mae = valid["error"].abs().mean()
+
+        # 均方根誤差 RMSE
+        rmse = (
+            (valid["error"] ** 2).mean()
+        ) ** 0.5
+
+        # 預測下一天
+        next_date = (
+            df["date"].max() + pd.Timedelta(days=1)
+        )
+
+        next_prediction = df["moving_average_7"].iloc[-1]
+
+        print("\n===== PM2.5 趨勢預測 =====")
+        print("預測方法：7 日移動平均")
+        print("有效比較筆數：", len(valid))
+        print("MAE：", round(mae, 2))
+        print("RMSE：", round(rmse, 2))
+
+        print("\n預測日期：", next_date.strftime("%Y-%m-%d"))
+        print("預測 PM2.5：", round(next_prediction, 2))
+
+        print("\n最近十筆預測結果：")
+        print(df.tail(10).to_string(index=False))
+
+        # 輸出預測資料
+        output_path = self.data_dir / "pm25_prediction.csv"
+
+        df.to_csv(
+            output_path,
+            index=False,
+            encoding="utf-8-sig",
+            date_format="%Y-%m-%d"
+        )
+
+        print("趨勢預測分析完成")
+        print("輸出位置：", output_path)
+
+        return df
+
+
 
 
 
@@ -1064,7 +1146,7 @@ if __name__ == "__main__":
         station_data = analyzer.calculate_station_pm25(clean_data)
 
         yearly_data = analyzer.analyze_yearly(daily_data)
-
+        prediction_data = analyzer.predict_pm25(daily_data)
         monthly_data = analyzer.analyze_monthly(daily_data)
         seasonal_data = analyzer.analyze_seasonal(daily_data)
 
