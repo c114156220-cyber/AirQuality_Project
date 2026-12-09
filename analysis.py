@@ -188,9 +188,38 @@ class DataAnalyzer:
 
         return daily
 
+    # 各測站 PM2.5 統計
+    def calculate_station_pm25(self, df):
+
+        # 依照測站代碼及名稱分組
+        station = df.groupby(
+            ["siteid", "sitename"]
+        ).agg(
+            pm25=("concentration", "mean"),
+            min_pm25=("concentration", "min"),
+            max_pm25=("concentration", "max"),
+            record_count=("concentration", "count")
+        ).reset_index()
+
+        # 依照平均濃度由高至低排序
+        station = station.sort_values(
+            "pm25", ascending=False
+        ).reset_index(drop=True)
+
+        # 顯示統計結果
+        print("\n各測站 PM2.5 統計完成")
+        print("測站數量：", len(station))
+        print(station.to_string(index=False))
+
+        print("\n有效觀測總筆數：",
+              station["record_count"].sum())
+
+        return station
+
 
 
     
+
 
 
 
@@ -203,5 +232,8 @@ if __name__ == "__main__":
         clean_data = analyzer.clean_pm25(pm25)
 
         daily_data = analyzer.calculate_daily_pm25(clean_data)
+
+        station_data = analyzer.calculate_station_pm25(clean_data)
+
 
 
