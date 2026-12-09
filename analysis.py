@@ -21,6 +21,12 @@ class DataAnalyzer:
         # 氣象測站代碼
         self.station_id = "467441"
 
+        # 高雄市空氣品質測站
+        self.pm25_stations = [
+            47, 48, 49, 50, 51, 52,
+            53, 54, 56, 57, 58, 71
+        ]
+
         # SQLite 資料庫位置
         self.db_path = self.database_dir / "air_quality.db"
 
@@ -108,17 +114,12 @@ class DataAnalyzer:
         before_filter = len(df)
 
         # 高雄市指定測站
-        stations = [
-            47, 48, 49, 50, 51, 52,
-            53, 54, 56, 57, 58, 71
-        ]
-
         # 篩選研究地區、測站及日期
         df = df[
             (df["county"] == "高雄市") &
-            (df["siteid"].isin(stations)) &
-            (df["monitordate"] >= pd.Timestamp("2022-01-01")) &
-            (df["monitordate"] <= pd.Timestamp("2026-12-07"))
+            (df["siteid"].isin(self.pm25_stations)) &
+            (df["monitordate"] >= pd.Timestamp(self.start_date)) &
+            (df["monitordate"] <= pd.Timestamp(self.end_date))
         ]
 
         print("\n研究範圍檢查")
@@ -178,15 +179,17 @@ class DataAnalyzer:
         print("最多有效測站數：", daily["station_count"].max())
 
         # 儲存每日統計資料
+        output_path = self.data_dir / "pm25_daily.csv"
         daily.to_csv(
-            "data/pm25_daily.csv",
+            output_path,
             index=False,
             encoding="utf-8-sig"
         )
 
-        print("\n已儲存：data/pm25_daily.csv")
+        print("\n已儲存：", output_path)
 
         return daily
+
 
     # 各測站 PM2.5 統計
     def calculate_station_pm25(self, df):
@@ -214,7 +217,20 @@ class DataAnalyzer:
         print("\n有效觀測總筆數：",
               station["record_count"].sum())
 
+        # 輸出各測站統計 CSV
+        output_path = self.data_dir / "station_statistics.csv"
+
+        station.to_csv(
+            output_path,
+            index=False,
+            encoding="utf-8-sig"
+        )
+
+        print("\n各測站統計資料輸出完成")
+        print("輸出位置：", output_path)
+
         return station
+
 
 
     # 讀取歷史氣象資料
@@ -226,8 +242,7 @@ class DataAnalyzer:
         # 逐年讀取 CSV
         for year in range(2022, 2026):
 
-            file_path = f"data/weather_yearly/{year}.csv"
-
+            file_path = self.data_dir / "weather_yearly" / f"{year}.csv"
             df = pd.read_csv(
                 file_path,
                 encoding="utf-8-sig",
@@ -365,6 +380,57 @@ class DataAnalyzer:
         # 處理負數風速
         df.loc[df["wind_speed"] < 0, "wind_speed"] = float("nan")
 
+        # 記錄清理前資料筆數
+        before_count = len(df)
+
+        # 篩選指定氣象測站
+        df = df[df["station_id"] == self.station_id].copy()
+
+        # 移除無效日期
+        df = df.dropna(subset=["date"])
+
+        # 檢查重複資料
+        duplicate_count = df.duplicated(
+            subset=["station_id", "date"]
+        ).sum()
+
+        # 移除重複資料
+        df = df.drop_duplicates(
+            subset=["station_id", "date"]
+        )
+
+        print("\n歷史氣象資料完整性檢查")
+        print("指定測站：", self.station_id)
+        print("清理前筆數：", before_count)
+        print("重複資料筆數：", duplicate_count)
+        print("清理後筆數：", len(df))
+        print("移除資料筆數：", before_count - len(df))
+
+        # 記錄清理前資料筆數
+        before_count = len(df)
+
+        # 篩選指定氣象測站
+        df = df[df["station_id"] == self.station_id].copy()
+
+        # 移除無效日期
+        df = df.dropna(subset=["date"])
+
+        # 檢查重複資料
+        duplicate_count = df.duplicated(
+            subset=["station_id", "date"]
+        ).sum()
+
+        # 移除重複資料
+        df = df.drop_duplicates(
+            subset=["station_id", "date"]
+        )
+
+        print("\n歷史氣象資料完整性檢查")
+        print("指定測站：", self.station_id)
+        print("清理前筆數：", before_count)
+        print("重複資料筆數：", duplicate_count)
+        print("清理後筆數：", len(df))
+        print("移除資料筆數：", before_count - len(df))
         # 依照日期排序
         df = df.sort_values("date").reset_index(drop=True)
 
@@ -517,6 +583,32 @@ class DataAnalyzer:
             "wind_speed"
         ] = float("nan")
 
+
+        # 記錄清理前資料筆數
+        before_count = len(df)
+
+        # 篩選指定氣象測站
+        df = df[df["station_id"] == self.station_id].copy()
+
+        # 移除無效觀測時間
+        df = df.dropna(subset=["time"])
+
+        # 檢查重複觀測資料
+        duplicate_count = df.duplicated(
+            subset=["station_id", "time"]
+        ).sum()
+
+        # 移除重複觀測資料
+        df = df.drop_duplicates(
+            subset=["station_id", "time"]
+        )
+
+        print("\n逐時氣象資料完整性檢查")
+        print("指定測站：", self.station_id)
+        print("清理前筆數：", before_count)
+        print("重複觀測筆數：", duplicate_count)
+        print("清理後筆數：", len(df))
+        print("移除資料筆數：", before_count - len(df))
         # 依照觀測時間排序
         df = df.sort_values("time").reset_index(drop=True)
 
