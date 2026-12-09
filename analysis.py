@@ -948,6 +948,57 @@ class DataAnalyzer:
 
         return seasonal
 
+    
+    # 氣象因素相關性分析
+    def analyze_correlation(self, merged_data):
+
+        df = merged_data.copy()
+
+        # 選擇需要分析的數值欄位
+        columns = [
+            "pm25",
+            "temperature",
+            "humidity",
+            "wind_speed",
+            "rainfall"
+        ]
+
+        # 計算 Pearson 相關係數
+        correlation = df[columns].corr(
+            method="pearson"
+        )
+
+        print("\n===== 氣象因素相關性分析 =====")
+        print(correlation.round(4))
+
+        # 取得各氣象因素與 PM2.5 的相關係數
+        pm25_correlation = correlation["pm25"].drop("pm25")
+
+        print("\n各氣象因素與 PM2.5 的相關係數：")
+        print(pm25_correlation.round(4))
+
+        # 顯示各因素的有效比較筆數
+        print("\n有效比較筆數：")
+
+        for col in columns[1:]:
+            valid_count = df[["pm25", col]].dropna().shape[0]
+            print(f"{col}：{valid_count}")
+
+        # 輸出相關係數矩陣
+        output_path = self.data_dir / "correlation_matrix.csv"
+
+        correlation.to_csv(
+            output_path,
+            encoding="utf-8-sig",
+            index_label="variable"
+        )
+
+        print("\n相關性分析完成")
+        print("輸出位置：", output_path)
+
+        return correlation
+
+
 
 
 
@@ -968,7 +1019,7 @@ if __name__ == "__main__":
 
         monthly_data = analyzer.analyze_monthly(daily_data)
         seasonal_data = analyzer.analyze_seasonal(daily_data)
-        
+
     weather_yearly = analyzer.load_weather_yearly()
 
     clean_weather = analyzer.clean_weather_yearly(weather_yearly)
@@ -997,3 +1048,6 @@ if __name__ == "__main__":
             )
 
             print(merged_data.head())
+            correlation_data = analyzer.analyze_correlation(
+                merged_data
+            )
