@@ -811,6 +811,49 @@ class DataAnalyzer:
         return merged
 
 
+    # 年度 PM2.5 統計分析
+    def analyze_yearly(self, daily_data):
+
+        df = daily_data.copy()
+
+        # 轉換日期格式
+        df["date"] = pd.to_datetime(df["date"])
+
+        # 取得年份
+        df["year"] = df["date"].dt.year
+
+        # 依照年份進行分組統計
+        yearly = df.groupby("year").agg(
+            mean_pm25=("pm25", "mean"),
+            max_pm25=("pm25", "max"),
+            min_pm25=("pm25", "min"),
+            median_pm25=("pm25", "median"),
+            std_pm25=("pm25", "std"),
+            valid_days=("pm25", "count")
+        ).reset_index()
+
+        # 數值保留小數點後兩位
+        yearly = yearly.round(2)
+
+        print("\n===== 年度 PM2.5 統計 =====")
+        print(yearly.to_string(index=False))
+
+        # 輸出 CSV
+        output_path = self.data_dir / "yearly_statistics.csv"
+
+        yearly.to_csv(
+            output_path,
+            index=False,
+            encoding="utf-8-sig"
+        )
+
+        print("年度統計分析完成")
+        print("輸出位置：", output_path)
+        print("注意：2026 年資料僅統計至 12 月 7 日")
+
+        return yearly
+
+
 
 
 if __name__ == "__main__":
@@ -824,7 +867,7 @@ if __name__ == "__main__":
         daily_data = analyzer.calculate_daily_pm25(clean_data)
 
         station_data = analyzer.calculate_station_pm25(clean_data)
-
+        yearly_data = analyzer.analyze_yearly(daily_data)
     weather_yearly = analyzer.load_weather_yearly()
 
     clean_weather = analyzer.clean_weather_yearly(weather_yearly)
