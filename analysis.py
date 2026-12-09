@@ -150,9 +150,48 @@ class DataAnalyzer:
 
         return df
 
+    # 每日 PM2.5 統計
+    def calculate_daily_pm25(self, df):
+
+        # 依照日期進行分組統計
+        daily = df.groupby("monitordate").agg(
+            pm25=("concentration", "mean"),
+            station_count=("siteid", "nunique")
+        ).reset_index()
+
+        # 統一日期欄位名稱
+        daily = daily.rename(
+            columns={"monitordate": "date"}
+        )
+
+        # 依照日期排序
+        daily = daily.sort_values("date").reset_index(drop=True)
+
+        # 顯示統計結果
+        print("\n每日 PM2.5 統計完成")
+        print("每日資料筆數：", len(daily))
+
+        print("\n每日資料前五筆：")
+        print(daily.head())
+
+        print("\n最少有效測站數：", daily["station_count"].min())
+        print("最多有效測站數：", daily["station_count"].max())
+
+        # 儲存每日統計資料
+        daily.to_csv(
+            "data/pm25_daily.csv",
+            index=False,
+            encoding="utf-8-sig"
+        )
+
+        print("\n已儲存：data/pm25_daily.csv")
+
+        return daily
+
 
 
     
+
 
 
 if __name__ == "__main__":
@@ -162,4 +201,7 @@ if __name__ == "__main__":
 
     if pm25 is not None:
         clean_data = analyzer.clean_pm25(pm25)
+
+        daily_data = analyzer.calculate_daily_pm25(clean_data)
+
 
