@@ -674,6 +674,83 @@ class DataAnalyzer:
         return overlap
 
 
+    # 整合歷史與近期每日氣象資料
+    def combine_weather_data(self, yearly, daily):
+
+        # 統一氣象資料欄位
+        columns = [
+            "date",
+            "temperature",
+            "humidity",
+            "wind_speed",
+            "rainfall"
+        ]
+
+        # 保留 2022～2025 年歷史氣象資料
+        historical = yearly.loc[
+            (yearly["date"] >= pd.Timestamp(self.start_date)) &
+            (yearly["date"] < pd.Timestamp("2026-01-01")),
+            columns
+        ].copy()
+
+        # 保留 2026 年研究範圍內的氣象資料
+        recent = daily.loc[
+            (daily["date"] >= pd.Timestamp("2026-01-01")) &
+            (daily["date"] <= pd.Timestamp(self.end_date)),
+            columns
+        ].copy()
+
+        # 合併兩份氣象資料
+        weather = pd.concat(
+            [historical, recent],
+            ignore_index=True
+        )
+
+        # 依照日期排序
+        weather = weather.sort_values(
+            "date"
+        ).reset_index(drop=True)
+
+        # 檢查重複日期
+        duplicate_count = weather.duplicated(
+            subset=["date"]
+        ).sum()
+
+        # 檢查研究期間缺少的日期
+        expected_dates = pd.date_range(
+            self.start_date,
+            self.end_date
+        )
+
+        missing_dates = expected_dates.difference(
+            weather["date"]
+        )
+
+        # 顯示整合結果
+        print("\n每日氣象資料整合完成")
+        print("歷史氣象資料筆數：", len(historical))
+        print("近期氣象資料筆數：", len(recent))
+        print("整合後資料筆數：", len(weather))
+        print("重複日期筆數：", duplicate_count)
+
+        print("\n最早日期：", weather["date"].min())
+        print("最新日期：", weather["date"].max())
+
+        print("\n缺少日期數量：", len(missing_dates))
+        print(missing_dates)
+
+        print("\n各欄位缺失值數量：")
+        print(weather.isnull().sum())
+
+        print("\n整合資料前五筆：")
+        print(weather.head())
+
+        print("\n整合資料最後五筆：")
+        print(weather.tail())
+
+        return weather
+
+
 
 
 if __name__ == "__main__":
@@ -706,4 +783,7 @@ if __name__ == "__main__":
             clean_weather,
             daily_weather
         )
-
+        combined_weather = analyzer.combine_weather_data(
+            clean_weather,
+            daily_weather
+        )
