@@ -890,6 +890,64 @@ class DataAnalyzer:
         return monthly
 
 
+    # 季節 PM2.5 統計分析
+    def analyze_seasonal(self, daily_data):
+
+        df = daily_data.copy()
+
+        # 轉換日期格式
+        df["date"] = pd.to_datetime(df["date"])
+
+        # 取得月份
+        df["month"] = df["date"].dt.month
+
+        # 使用 lambda 進行季節分類
+        df["season"] = df["month"].apply(
+            lambda m:
+            "春季" if m in [3, 4, 5] else
+            "夏季" if m in [6, 7, 8] else
+            "秋季" if m in [9, 10, 11] else
+            "冬季"
+        )
+
+        # 設定季節排序
+        df["season"] = pd.Categorical(
+            df["season"],
+            categories=["春季", "夏季", "秋季", "冬季"],
+            ordered=True
+        )
+
+        # 依照季節進行統計
+        seasonal = df.groupby(
+            "season", observed=True
+        ).agg(
+            mean_pm25=("pm25", "mean"),
+            max_pm25=("pm25", "max"),
+            min_pm25=("pm25", "min"),
+            median_pm25=("pm25", "median"),
+            std_pm25=("pm25", "std"),
+            valid_days=("pm25", "count")
+        ).reset_index()
+
+        seasonal = seasonal.round(2)
+
+        print("\n===== 季節 PM2.5 統計 =====")
+        print(seasonal.to_string(index=False))
+
+        # 輸出 CSV
+        output_path = self.data_dir / "seasonal_statistics.csv"
+
+        seasonal.to_csv(
+            output_path,
+            index=False,
+            encoding="utf-8-sig"
+        )
+
+        print("季節統計分析完成")
+        print("輸出位置：", output_path)
+
+        return seasonal
+
 
 
 
@@ -909,7 +967,8 @@ if __name__ == "__main__":
         yearly_data = analyzer.analyze_yearly(daily_data)
 
         monthly_data = analyzer.analyze_monthly(daily_data)
-
+        seasonal_data = analyzer.analyze_seasonal(daily_data)
+        
     weather_yearly = analyzer.load_weather_yearly()
 
     clean_weather = analyzer.clean_weather_yearly(weather_yearly)
