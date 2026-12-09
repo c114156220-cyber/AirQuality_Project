@@ -853,6 +853,43 @@ class DataAnalyzer:
 
         return yearly
 
+    
+    # 月份 PM2.5 統計分析
+    def analyze_monthly(self, daily_data):
+
+        df = daily_data.copy()
+
+        df["date"] = pd.to_datetime(df["date"])
+        df["month"] = df["date"].dt.month
+
+        monthly = df.groupby("month").agg(
+            mean_pm25=("pm25", "mean"),
+            max_pm25=("pm25", "max"),
+            min_pm25=("pm25", "min"),
+            median_pm25=("pm25", "median"),
+            std_pm25=("pm25", "std"),
+            valid_days=("pm25", "count")
+        ).reset_index()
+
+        monthly = monthly.round(2)
+
+        print("\n===== 月份 PM2.5 統計 =====")
+        print(monthly.to_string(index=False))
+
+        output_path = self.data_dir / "monthly_statistics.csv"
+
+        monthly.to_csv(
+            output_path,
+            index=False,
+            encoding="utf-8-sig"
+        )
+
+        print("月份統計分析完成")
+        print("輸出位置：", output_path)
+
+        return monthly
+
+
 
 
 
@@ -861,13 +898,18 @@ if __name__ == "__main__":
 
     pm25 = analyzer.load_pm25()
 
+    
     if pm25 is not None:
         clean_data = analyzer.clean_pm25(pm25)
 
         daily_data = analyzer.calculate_daily_pm25(clean_data)
 
         station_data = analyzer.calculate_station_pm25(clean_data)
+
         yearly_data = analyzer.analyze_yearly(daily_data)
+
+        monthly_data = analyzer.analyze_monthly(daily_data)
+
     weather_yearly = analyzer.load_weather_yearly()
 
     clean_weather = analyzer.clean_weather_yearly(weather_yearly)
