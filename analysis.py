@@ -538,6 +538,96 @@ class DataAnalyzer:
         return df
 
 
+    # 逐時氣象轉換為每日資料
+    def calculate_daily_weather(self, df):
+
+        df = df.copy()
+
+        # 暫時依照台灣當地日曆日期分組
+        df["date"] = df["time"].dt.tz_localize(None).dt.normalize()
+
+        # 依照日期進行統計
+        daily = df.groupby("date").agg(
+            temperature=("temperature", "mean"),
+            humidity=("humidity", "mean"),
+            wind_speed=("wind_speed", "mean"),
+            rainfall=("rainfall", "sum"),
+            hour_count=("time", "count"),
+            temperature_count=("temperature", "count"),
+            humidity_count=("humidity", "count"),
+            wind_speed_count=("wind_speed", "count"),
+            rainfall_count=("rainfall", "count")
+        ).reset_index()
+
+        # 有效觀測時數不足時設為缺失值
+        daily.loc[
+            daily["temperature_count"] < 18,
+            "temperature"
+        ] = float("nan")
+
+        daily.loc[
+            daily["humidity_count"] < 18,
+            "humidity"
+        ] = float("nan")
+
+        daily.loc[
+            daily["wind_speed_count"] < 18,
+            "wind_speed"
+        ] = float("nan")
+
+        daily.loc[
+            daily["rainfall_count"] < 24,
+            "rainfall"
+        ] = float("nan")
+
+        # 依照日期排序
+        daily = daily.sort_values("date").reset_index(drop=True)
+
+        print("\n每日氣象統計完成")
+        print("每日資料筆數：", len(daily))
+
+        print("\n每日氣象資料前五筆：")
+        print(daily.head().to_string(index=False))
+
+        print("\n每日氣象資料最後五筆：")
+        print(daily.tail().to_string(index=False))
+
+        print("\n每日觀測時數分布：")
+        print(daily["hour_count"].value_counts().sort_index())
+
+        print("\n觀測時數不足 24 小時的日期：")
+        print(daily.loc[
+            daily["hour_count"] < 24,
+            ["date", "hour_count"]
+        ])
+
+        print("\n每日氣象資料缺失值：")
+        print(daily.isnull().sum())
+
+        print("\n最早日期：", daily["date"].min())
+        print("最新日期：", daily["date"].max())
+
+        # 檢查每日降雨量缺失的日期
+        print("\n每日降雨量缺失紀錄：")
+
+        print(
+            daily.loc[
+                daily["rainfall"].isnull(),
+                ["date", "hour_count", "rainfall_count"]
+            ].to_string(index=False)
+        )
+
+        # 檢查風速觀測不足 24 小時的日期
+        print("\n風速觀測不足 24 小時的日期：")
+
+        print(
+            daily.loc[
+                daily["wind_speed_count"] < 24,
+                ["date", "hour_count", "wind_speed_count"]
+            ].to_string(index=False)
+        )
+        return daily
+        
 
 
 
@@ -566,6 +656,7 @@ if __name__ == "__main__":
 
         print("\n回傳資料型態：", type(clean_hourly))
         print("回傳資料筆數：", len(clean_hourly))
+        daily_weather = analyzer.calculate_daily_weather(clean_hourly)
 
 
 
