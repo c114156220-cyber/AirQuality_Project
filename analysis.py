@@ -385,6 +385,158 @@ class DataAnalyzer:
         return df
     
 
+    # 讀取逐時氣象資料
+    def load_weather_hourly(self):
+
+        file_path = self.data_dir / "weather_hourly.csv"
+
+        # 檢查檔案是否存在
+        if not file_path.exists():
+            print("找不到逐時氣象資料檔案")
+            return None
+
+        # 讀取 CSV
+        df = pd.read_csv(
+            file_path,
+            encoding="utf-8-sig"
+        )
+
+        print("\n逐時氣象資料讀取成功")
+        print("原始資料筆數：", len(df))
+
+        print("\n逐時氣象資料前五筆：")
+        print(df.head())
+
+        print("\n資料欄位：")
+        print(df.columns.tolist())
+
+        print("\n資料型態：")
+        print(df.dtypes)
+
+        print("\n各欄位缺失值數量：")
+        print(df.isnull().sum())
+
+        print("\n氣象測站代碼：")
+        print(df["station_id"].unique())
+
+        print("\n最早觀測時間：", df["time"].min())
+        print("最新觀測時間：", df["time"].max())
+
+        return df
+
+
+    # 逐時氣象資料清理
+    def clean_weather_hourly(self, df):
+
+        # 複製資料，避免修改原始資料
+        df = df.copy()
+
+        # 統一測站代碼型態
+        df["station_id"] = df["station_id"].astype(str)
+
+        # 轉換觀測時間並保留台灣時區
+        df["time"] = pd.to_datetime(
+            df["time"],
+            errors="coerce",
+            utc=True
+        ).dt.tz_convert("Asia/Taipei")
+
+        # 記錄微量降雨筆數
+        trace_count = (df["rainfall"] == "T").sum()
+
+        # 暫依專題清理規則將微量降雨轉為 0 mm
+        df.loc[df["rainfall"] == "T", "rainfall"] = "0.0"
+
+        print("\n微量降雨轉換筆數：", trace_count)
+        # 需要轉換的氣象欄位
+
+        columns = [
+            "temperature",
+            "humidity",
+            "wind_speed",
+            "rainfall"
+        ]
+
+        for col in columns:
+
+            # 轉換為數值
+            numeric = pd.to_numeric(
+                df[col], errors="coerce"
+            )
+
+            # 檢查無法轉換的原始數值
+            invalid = df.loc[
+                numeric.isnull() & df[col].notna(),
+                col
+            ]
+
+            print(f"\n{col} 無法轉換的數值：")
+            print(invalid.value_counts())
+
+            df[col] = numeric
+
+        print("\n逐時氣象資料型態轉換完成")
+        print(df.dtypes)
+
+        print("\n各欄位缺失值數量：")
+        print(df.isnull().sum())
+
+        print("\n氣象數值統計：")
+        print(df[columns].describe())
+
+        print("\n負數氣象數值數量：")
+        print((df[columns] < 0).sum())
+
+        print("\n重複觀測紀錄數量：")
+        print(df.duplicated(
+            subset=["station_id", "time"]
+        ).sum())
+
+        print("\n最早觀測時間：", df["time"].min())
+        print("最新觀測時間：", df["time"].max())
+
+        print("目前資料筆數：", len(df))
+
+
+        # 記錄負數降雨量筆數
+        negative_rainfall = (df["rainfall"] < 0).sum()
+
+        # 負數降雨量設為缺失值
+        df.loc[df["rainfall"] < 0, "rainfall"] = float("nan")
+
+        # 處理超出有效範圍的濕度
+        df.loc[
+            (df["humidity"] < 0) |
+            (df["humidity"] > 100),
+            "humidity"
+        ] = float("nan")
+
+        # 處理負數風速
+        df.loc[
+            df["wind_speed"] < 0,
+            "wind_speed"
+        ] = float("nan")
+
+        # 依照觀測時間排序
+        df = df.sort_values("time").reset_index(drop=True)
+
+        # 顯示最終清理結果
+        print("\n逐時氣象資料清理完成")
+        print("微量降雨轉換筆數：", trace_count)
+        print("負數降雨處理筆數：", negative_rainfall)
+        print("清理後資料筆數：", len(df))
+
+        print("\n清理後各欄位缺失值：")
+        print(df.isnull().sum())
+
+        print("\n剩餘負數降雨量：",
+              (df["rainfall"] < 0).sum())
+
+        print("\n清理後氣象數值統計：")
+        print(df[columns].describe())
+
+        return df
+
 
 
 
@@ -407,7 +559,13 @@ if __name__ == "__main__":
     clean_weather = analyzer.clean_weather_yearly(weather_yearly)
     print("\n回傳資料型態：", type(clean_weather))
     print("回傳資料筆數：", len(clean_weather))
+    weather_hourly = analyzer.load_weather_hourly()
 
+    if weather_hourly is not None:
+        clean_hourly = analyzer.clean_weather_hourly(weather_hourly)
+
+        print("\n回傳資料型態：", type(clean_hourly))
+        print("回傳資料筆數：", len(clean_hourly))
 
 
 
