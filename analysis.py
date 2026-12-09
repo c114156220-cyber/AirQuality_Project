@@ -629,6 +629,50 @@ class DataAnalyzer:
         return daily
         
 
+    # 比較歷史與近期氣象資料
+    def compare_weather_overlap(self, yearly, daily):
+
+        # 需要比較的氣象欄位
+        columns = [
+            "date",
+            "temperature",
+            "humidity",
+            "wind_speed",
+            "rainfall"
+        ]
+
+        # 找出兩份資料共同擁有的日期
+        overlap = pd.merge(
+            yearly[columns],
+            daily[columns],
+            on="date",
+            how="inner",
+            suffixes=("_yearly", "_hourly")
+        )
+
+        print("\n氣象資料重疊日期檢查")
+        print("重疊日期筆數：", len(overlap))
+        print("最早重疊日期：", overlap["date"].min())
+        print("最新重疊日期：", overlap["date"].max())
+
+        # 計算兩份資料的絕對差異
+        for col in columns[1:]:
+
+            difference = (
+                overlap[col + "_yearly"] -
+                overlap[col + "_hourly"]
+            ).abs()
+
+            print(f"\n{col} 差異統計：")
+            print("有效比較筆數：", difference.count())
+            print("平均絕對差異：", difference.mean())
+            print("最大絕對差異：", difference.max())
+
+        print("\n重疊資料前五筆：")
+        print(overlap.head().to_string(index=False))
+
+        return overlap
+
 
 
 
@@ -657,6 +701,9 @@ if __name__ == "__main__":
         print("\n回傳資料型態：", type(clean_hourly))
         print("回傳資料筆數：", len(clean_hourly))
         daily_weather = analyzer.calculate_daily_weather(clean_hourly)
-
-
+        daily_weather = analyzer.calculate_daily_weather(clean_hourly)
+        overlap_weather = analyzer.compare_weather_overlap(
+            clean_weather,
+            daily_weather
+        )
 
