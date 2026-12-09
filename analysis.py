@@ -998,6 +998,54 @@ class DataAnalyzer:
 
         return correlation
 
+    
+    # 降雨日與非降雨日比較
+    def analyze_rainfall(self, merged_data):
+
+        df = merged_data.copy()
+
+        # 排除缺失降雨量及 PM2.5 資料
+        df = df.dropna(
+            subset=["rainfall", "pm25"]
+        ).copy()
+
+        # 使用 lambda 分類
+        df["rain_type"] = df["rainfall"].apply(
+            lambda x: "降雨日" if x > 0 else "非降雨日"
+        )
+
+        # 依照降雨類型進行統計
+        rainfall_stats = df.groupby("rain_type").agg(
+            mean_pm25=("pm25", "mean"),
+            max_pm25=("pm25", "max"),
+            min_pm25=("pm25", "min"),
+            median_pm25=("pm25", "median"),
+            std_pm25=("pm25", "std"),
+            valid_days=("pm25", "count")
+        ).reset_index()
+
+        rainfall_stats = rainfall_stats.round(2)
+
+        print("\n===== 降雨日與非降雨日比較 =====")
+        print(rainfall_stats.to_string(index=False))
+
+        print("\n有效分析筆數：", len(df))
+        print("排除資料筆數：", len(merged_data) - len(df))
+
+        # 輸出 CSV
+        output_path = self.data_dir / "rainfall_statistics.csv"
+
+        rainfall_stats.to_csv(
+            output_path,
+            index=False,
+            encoding="utf-8-sig"
+        )
+
+        print("降雨比較分析完成")
+        print("輸出位置：", output_path)
+
+        return rainfall_stats
+
 
 
 
@@ -1049,5 +1097,8 @@ if __name__ == "__main__":
 
             print(merged_data.head())
             correlation_data = analyzer.analyze_correlation(
+                merged_data
+            )
+            rainfall_data = analyzer.analyze_rainfall(
                 merged_data
             )
