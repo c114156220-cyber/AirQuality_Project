@@ -751,6 +751,66 @@ class DataAnalyzer:
         return weather
 
 
+    # 合併每日 PM2.5 與每日氣象資料
+    def merge_data(self, daily_data, combined_weather):
+
+        pm25 = daily_data.copy()
+        weather = combined_weather.copy()
+
+        # 統一日期格式
+        pm25["date"] = pd.to_datetime(pm25["date"])
+        weather["date"] = pd.to_datetime(weather["date"])
+
+        print("\n===== 資料合併 =====")
+        print("PM2.5 資料筆數：", len(pm25))
+        print("氣象資料筆數：", len(weather))
+
+        # 依照日期進行資料合併
+        merged = pd.merge(
+            pm25,
+            weather,
+            on="date",
+            how="inner",
+            validate="one_to_one"
+        )
+
+        # 新增年份及月份
+        merged["year"] = merged["date"].dt.year
+        merged["month"] = merged["date"].dt.month
+
+        # 季節分類
+        merged["season"] = merged["month"].apply(
+            lambda m:
+            "春季" if m in [3, 4, 5] else
+            "夏季" if m in [6, 7, 8] else
+            "秋季" if m in [9, 10, 11] else
+            "冬季"
+        )
+
+        # 依照日期排序
+        merged = merged.sort_values("date")
+        merged = merged.reset_index(drop=True)
+
+        # 輸出整合資料
+        output_path = self.data_dir / "merged_data.csv"
+
+        merged.to_csv(
+            output_path,
+            index=False,
+            encoding="utf-8-sig",
+            date_format="%Y-%m-%d"
+        )
+
+        print("合併後資料筆數：", len(merged))
+        print("各欄位缺失值數量：")
+        print(merged.isnull().sum())
+
+        print("資料合併完成")
+        print("輸出位置：", output_path)
+
+        return merged
+
+
 
 
 if __name__ == "__main__":
@@ -778,7 +838,6 @@ if __name__ == "__main__":
         print("\n回傳資料型態：", type(clean_hourly))
         print("回傳資料筆數：", len(clean_hourly))
         daily_weather = analyzer.calculate_daily_weather(clean_hourly)
-        daily_weather = analyzer.calculate_daily_weather(clean_hourly)
         overlap_weather = analyzer.compare_weather_overlap(
             clean_weather,
             daily_weather
@@ -787,3 +846,10 @@ if __name__ == "__main__":
             clean_weather,
             daily_weather
         )
+        if pm25 is not None:
+            merged_data = analyzer.merge_data(
+                daily_data,
+                combined_weather
+            )
+
+            print(merged_data.head())
