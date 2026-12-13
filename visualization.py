@@ -879,37 +879,30 @@ class DataVisualizer:
 
         print("PM2.5 趨勢預測圖已儲存：", output)
 
+    # 統一執行九類正式圖表
+    def run(self):
+
+        print("========================")
+        print("開始產生正式圖表")
+        print("========================")
+
+        self.plot_pm25_trend()
+        self.plot_pm25_yearly()
+        self.plot_pm25_monthly()
+        self.plot_pm25_station()
+        self.plot_pm25_season()
+        self.plot_weather_scatter()
+        self.plot_correlation_heatmap()
+        self.plot_rainfall_comparison()
+        self.plot_pm25_prediction()
+
+        print("========================")
+        print("九類正式圖表全部產生完成！")
+        print("圖表輸出位置：", self.charts_dir)
+        print("========================")
+
 # 獨立測試程式
 if __name__ == "__main__":
 
     visualizer = DataVisualizer()
-
-    pm25 = visualizer.load_pm25()
-
-    print("========================")
-    print("資料視覺化模組測試")
-    print("========================")
-
-    print("資料筆數：", len(pm25))
-    print("資料欄位：", pm25.columns.tolist())
-    print("圖表輸出位置：", visualizer.charts_dir)
-
-    print("資料前五筆：")
-    print(pm25.head())
-
-    print("視覺化基礎架構測試完成！")
-
-    visualizer.plot_pm25_trend_test()
-    visualizer.plot_pm25_yearly_test()
-    visualizer.plot_pm25_monthly_test()
-    visualizer.plot_pm25_station_test()
-    visualizer.plot_pm25_season_test()
-    visualizer.plot_pm25_trend()
-    visualizer.plot_pm25_yearly()
-    visualizer.plot_pm25_monthly()
-    visualizer.plot_pm25_station()
-    visualizer.plot_pm25_season()
-    visualizer.plot_weather_scatter()
-    visualizer.plot_correlation_heatmap()
-    visualizer.plot_rainfall_comparison()
-    visualizer.plot_pm25_prediction()
+    visualizer.run()
