@@ -563,6 +563,65 @@ class DataVisualizer:
         print(df[["sitename", "pm25"]])
         print("正式測站比較圖已儲存：", output)
 
+    # 正式 PM2.5 四季濃度箱型圖
+    def plot_pm25_season(self):
+
+        file_path = self.data_dir / "pm25_daily.csv"
+
+        df = pd.read_csv(
+            file_path, encoding="utf-8-sig"
+        )
+
+        df["date"] = pd.to_datetime(df["date"])
+        df["month"] = df["date"].dt.month
+
+        # 定義季節
+        season_map = {
+            1: "冬季", 2: "冬季",
+            3: "春季", 4: "春季", 5: "春季",
+            6: "夏季", 7: "夏季", 8: "夏季",
+            9: "秋季", 10: "秋季", 11: "秋季",
+            12: "冬季"
+        }
+
+        df["season"] = df["month"].map(season_map)
+
+        plt.figure(figsize=(10, 6))
+
+        sns.boxplot(
+            data=df,
+            x="season",
+            y="pm25",
+            order=["春季", "夏季", "秋季", "冬季"],
+            color="steelblue"
+        )
+
+        plt.title("高雄市四季 PM2.5 濃度分布")
+        plt.xlabel("季節")
+        plt.ylabel("PM2.5 (μg/m³)")
+        plt.grid(axis="y", alpha=0.3)
+
+        plt.figtext(
+            0.5, 0.01,
+            "研究期間：2022-01-01 至 2026-12-07",
+            ha="center"
+        )
+
+        plt.tight_layout(rect=[0, 0.04, 1, 1])
+
+        output = self.charts_dir / "pm25_season.png"
+
+        plt.savefig(output, dpi=300)
+        plt.close()
+
+        print("各季節有效觀測天數：")
+        print(df.groupby("season")["pm25"].count())
+
+        print("各季節濃度描述統計：")
+        print(df.groupby("season")["pm25"].describe().round(2))
+
+        print("正式季節箱型圖已儲存：", output)
+
 # 獨立測試程式
 if __name__ == "__main__":
 
@@ -592,3 +651,4 @@ if __name__ == "__main__":
     visualizer.plot_pm25_yearly()
     visualizer.plot_pm25_monthly()
     visualizer.plot_pm25_station()
+    visualizer.plot_pm25_season()
