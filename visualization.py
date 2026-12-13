@@ -213,6 +213,70 @@ class DataVisualizer:
 
         print("月份比較測試圖已儲存：", output)
 
+    # 繪製各測站 PM2.5 平均濃度測試圖
+    def plot_pm25_station_test(self):
+
+        # 1. 讀取原始資料
+        df = self.load_pm25()
+
+        # 2. 轉換日期與濃度格式
+        df["monitordate"] = pd.to_datetime(
+            df["monitordate"], errors="coerce"
+        )
+
+        df["concentration"] = pd.to_numeric(
+            df["concentration"], errors="coerce"
+        )
+
+        # 3. 篩選研究期間及有效濃度
+        df = df[
+            (df["monitordate"] >= "2022-01-01") &
+            (df["monitordate"] <= "2026-12-07") &
+            (df["concentration"] >= 0)
+        ]
+
+        # 4. 計算各測站平均濃度
+        station = df.groupby("sitename")[
+            "concentration"
+        ].mean()
+
+        # 5. 依照平均濃度排序
+        station = station.sort_values()
+
+        # 6. 建立水平長條圖
+        plt.figure(figsize=(10, 8))
+
+        plt.barh(
+            station.index,
+            station.values,
+            color="steelblue"
+        )
+
+        # 7. 顯示各測站平均數值
+        for i, value in enumerate(station.values):
+            plt.text(
+                value, i,
+                f" {value:.2f}",
+                va="center"
+            )
+
+        # 8. 設定圖表格式
+        plt.title("高雄市各測站 PM2.5 平均濃度（測試）")
+        plt.xlabel("PM2.5 (μg/m³)")
+        plt.ylabel("空氣品質測站")
+        plt.xlim(0, station.max() * 1.15)
+        plt.grid(axis="x", alpha=0.3)
+        plt.tight_layout()
+
+        # 9. 儲存圖表
+        output = self.charts_dir / "pm25_station_test.png"
+
+        plt.savefig(output, dpi=300)
+        plt.close()
+
+        print("測站數量：", len(station))
+        print("測站比較測試圖已儲存：", output)
+
 # 獨立測試程式
 if __name__ == "__main__":
 
@@ -236,3 +300,4 @@ if __name__ == "__main__":
     visualizer.plot_pm25_trend_test()
     visualizer.plot_pm25_yearly_test()
     visualizer.plot_pm25_monthly_test()
+    visualizer.plot_pm25_station_test()
