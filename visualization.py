@@ -1,0 +1,115 @@
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from pathlib import Path
+
+
+class DataVisualizer:
+
+    def __init__(self):
+
+        # 專案根目錄
+        self.base_dir = Path(__file__).resolve().parent
+
+        # 資料及圖表資料夾
+        self.data_dir = self.base_dir / "data"
+        self.charts_dir = self.base_dir / "charts"
+
+        # 建立圖表資料夾
+        self.charts_dir.mkdir(exist_ok=True)
+
+        # 設定中文字型
+        plt.rcParams["font.sans-serif"] = ["Microsoft JhengHei"]
+
+        # 避免負號顯示異常
+        plt.rcParams["axes.unicode_minus"] = False
+
+    # 讀取 PM2.5 原始資料（測試用）
+    def load_pm25(self):
+
+        file_path = self.data_dir / "pm25_history.csv"
+
+        df = pd.read_csv(
+            file_path,
+            encoding="utf-8-sig"
+        )
+
+        return df
+
+    # 繪製 PM2.5 每日趨勢測試圖
+    def plot_pm25_trend_test(self):
+
+        # 1. 讀取資料
+        df = self.load_pm25()
+
+        # 2. 轉換日期與濃度格式
+        df["monitordate"] = pd.to_datetime(
+            df["monitordate"], errors="coerce"
+        )
+
+        df["concentration"] = pd.to_numeric(
+            df["concentration"], errors="coerce"
+        )
+
+        # 3. 暫時排除無效濃度
+        df = df[df["concentration"] >= 0]
+
+        # 4. 計算每日平均濃度
+        daily = df.groupby("monitordate")[
+            "concentration"
+        ].mean()
+
+        # 5. 保留缺失日期
+        dates = pd.date_range(
+            "2022-01-01", "2026-12-07"
+        )
+
+        daily = daily.reindex(dates)
+
+        # 6. 繪製折線圖
+        plt.figure(figsize=(14, 6))
+
+        plt.plot(
+            daily.index,
+            daily.values,
+            color="steelblue",
+            linewidth=0.8
+        )
+
+        # 7. 設定圖表格式
+        plt.title("高雄市 PM2.5 每日平均濃度趨勢（測試）")
+        plt.xlabel("日期")
+        plt.ylabel("PM2.5 (μg/m³)")
+        plt.grid(alpha=0.3)
+        plt.tight_layout()
+
+        # 8. 儲存圖表
+        output = self.charts_dir / "pm25_trend_test.png"
+
+        plt.savefig(output, dpi=300)
+        plt.close()
+
+        print("PM2.5 趨勢測試圖已儲存：", output)
+        
+# 獨立測試程式
+if __name__ == "__main__":
+
+    visualizer = DataVisualizer()
+
+    pm25 = visualizer.load_pm25()
+
+    print("========================")
+    print("資料視覺化模組測試")
+    print("========================")
+
+    print("資料筆數：", len(pm25))
+    print("資料欄位：", pm25.columns.tolist())
+    print("圖表輸出位置：", visualizer.charts_dir)
+
+    print("資料前五筆：")
+    print(pm25.head())
+
+    print("視覺化基礎架構測試完成！")
+
+    visualizer.plot_pm25_trend_test()
