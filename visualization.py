@@ -804,6 +804,81 @@ class DataVisualizer:
         print("有效比較天數：", df["valid_days"].sum())
         print("降雨比較圖已儲存：", output)
 
+    # 正式 PM2.5 趨勢預測圖
+    def plot_pm25_prediction(self):
+
+        file_path = self.data_dir / "pm25_prediction.csv"
+
+        df = pd.read_csv(
+            file_path, encoding="utf-8-sig"
+        )
+
+        # 轉換日期並依日期排序
+        df["date"] = pd.to_datetime(df["date"])
+        df = df.sort_values("date")
+
+        # 取得最近 90 個日曆天
+        end_date = df["date"].max()
+        start_date = end_date - pd.Timedelta(days=89)
+
+        recent = df[
+            df["date"] >= start_date
+        ].copy()
+
+        # 保留缺失日期，不補值
+        dates = pd.date_range(start_date, end_date)
+        recent = recent.set_index("date").reindex(dates)
+
+        plt.figure(figsize=(14, 6))
+
+        # 實際濃度：藍色實線
+        plt.plot(
+            recent.index,
+            recent["pm25"],
+            color="steelblue",
+            linestyle="-",
+            linewidth=1.5,
+            label="實際濃度"
+        )
+
+        # 預測濃度：橘色虛線
+        plt.plot(
+            recent.index,
+            recent["predicted_pm25"],
+            color="darkorange",
+            linestyle="--",
+            linewidth=1.5,
+            label="預測濃度"
+        )
+
+        plt.title("高雄市 PM2.5 實際與預測濃度趨勢")
+        plt.xlabel("日期")
+        plt.ylabel("PM2.5 (μg/m³)")
+        plt.legend()
+        plt.grid(alpha=0.3)
+        plt.xticks(rotation=30)
+
+        plt.figtext(
+            0.5, 0.01,
+            f"顯示期間：{start_date:%Y-%m-%d} 至 {end_date:%Y-%m-%d}",
+            ha="center"
+        )
+
+        plt.tight_layout(rect=[0, 0.04, 1, 1])
+
+        output = self.charts_dir / "pm25_prediction.png"
+
+        plt.savefig(output, dpi=300)
+        plt.close()
+
+        print("圖表起始日期：", start_date.date())
+        print("圖表結束日期：", end_date.date())
+        print("實際濃度有效筆數：", recent["pm25"].count())
+        print("預測濃度有效筆數：",
+              recent["predicted_pm25"].count())
+
+        print("PM2.5 趨勢預測圖已儲存：", output)
+
 # 獨立測試程式
 if __name__ == "__main__":
 
@@ -837,3 +912,4 @@ if __name__ == "__main__":
     visualizer.plot_weather_scatter()
     visualizer.plot_correlation_heatmap()
     visualizer.plot_rainfall_comparison()
+    visualizer.plot_pm25_prediction()
