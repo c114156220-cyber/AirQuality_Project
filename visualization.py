@@ -508,6 +508,61 @@ class DataVisualizer:
         print(df.groupby("month")["pm25"].count())
         print("正式月份比較圖已儲存：", output)
 
+    # 正式 PM2.5 各測站平均濃度比較圖
+    def plot_pm25_station(self):
+
+        file_path = self.data_dir / "station_statistics.csv"
+
+        df = pd.read_csv(
+            file_path, encoding="utf-8-sig"
+        )
+
+        # 依平均濃度由低到高排序
+        df = df.sort_values("pm25")
+
+        plt.figure(figsize=(10, 8))
+
+        bars = plt.barh(
+            df["sitename"],
+            df["pm25"],
+            color="steelblue"
+        )
+
+        # 顯示各測站平均濃度
+        for bar in bars:
+            width = bar.get_width()
+
+            plt.text(
+                width,
+                bar.get_y() + bar.get_height() / 2,
+                f" {width:.2f}",
+                va="center"
+            )
+
+        plt.title("高雄市各測站 PM2.5 平均濃度比較")
+        plt.xlabel("PM2.5 (μg/m³)")
+        plt.ylabel("測站名稱")
+        plt.xlim(0, df["pm25"].max() * 1.2)
+        plt.grid(axis="x", alpha=0.3)
+
+        plt.figtext(
+            0.5, 0.01,
+            "研究期間：2022-01-01 至 2026-12-07",
+            ha="center"
+        )
+
+        plt.tight_layout(rect=[0, 0.04, 1, 1])
+
+        output = self.charts_dir / "pm25_station.png"
+
+        plt.savefig(output, dpi=300)
+        plt.close()
+
+        print("測站數量：", df["siteid"].nunique())
+        print("各測站 PM2.5 平均濃度：")
+        print(df[["sitename", "pm25"]])
+        print("正式測站比較圖已儲存：", output)
+
 # 獨立測試程式
 if __name__ == "__main__":
 
@@ -536,3 +591,4 @@ if __name__ == "__main__":
     visualizer.plot_pm25_trend()
     visualizer.plot_pm25_yearly()
     visualizer.plot_pm25_monthly()
+    visualizer.plot_pm25_station()
