@@ -277,6 +277,77 @@ class DataVisualizer:
         print("測站數量：", len(station))
         print("測站比較測試圖已儲存：", output)
 
+    # 繪製四季 PM2.5 濃度箱型測試圖
+    def plot_pm25_season_test(self):
+
+        # 1. 讀取原始資料
+        df = self.load_pm25()
+
+        # 2. 轉換日期與濃度格式
+        df["monitordate"] = pd.to_datetime(
+            df["monitordate"], errors="coerce"
+        )
+
+        df["concentration"] = pd.to_numeric(
+            df["concentration"], errors="coerce"
+        )
+
+        # 3. 篩選研究期間及有效濃度
+        df = df[
+            (df["monitordate"] >= "2022-01-01") &
+            (df["monitordate"] <= "2026-12-07") &
+            (df["concentration"] >= 0)
+        ]
+
+        # 4. 計算每日平均濃度
+        daily = df.groupby("monitordate")[
+            "concentration"
+        ].mean().reset_index()
+
+        # 5. 取得月份
+        daily["month"] = daily["monitordate"].dt.month
+
+        # 6. 建立季節分類
+        season_map = {
+            1: "冬季", 2: "冬季",
+            3: "春季", 4: "春季", 5: "春季",
+            6: "夏季", 7: "夏季", 8: "夏季",
+            9: "秋季", 10: "秋季", 11: "秋季",
+            12: "冬季"
+        }
+
+        daily["season"] = daily["month"].map(season_map)
+
+        # 7. 建立箱型圖
+        plt.figure(figsize=(10, 6))
+
+        sns.boxplot(
+            data=daily,
+            x="season",
+            y="concentration",
+            order=["春季", "夏季", "秋季", "冬季"],
+            color="steelblue"
+        )
+
+        # 8. 設定圖表格式
+        plt.title("高雄市四季 PM2.5 濃度分布（測試）")
+        plt.xlabel("季節")
+        plt.ylabel("PM2.5 (μg/m³)")
+        plt.grid(axis="y", alpha=0.3)
+        plt.tight_layout()
+
+        # 9. 儲存圖表
+        output = self.charts_dir / "pm25_season_test.png"
+
+        plt.savefig(output, dpi=300)
+        plt.close()
+
+        print("各季節有效觀測天數：")
+        print(daily["season"].value_counts())
+
+        print("季節箱型測試圖已儲存：", output)
+
+
 # 獨立測試程式
 if __name__ == "__main__":
 
@@ -301,3 +372,4 @@ if __name__ == "__main__":
     visualizer.plot_pm25_yearly_test()
     visualizer.plot_pm25_monthly_test()
     visualizer.plot_pm25_station_test()
+    visualizer.plot_pm25_season_test()
