@@ -747,6 +747,63 @@ class DataVisualizer:
         print("矩陣大小：", df.shape)
         print("相關性熱力圖已儲存：", output)
 
+    # 正式降雨日與非降雨日 PM2.5 比較圖
+    def plot_rainfall_comparison(self):
+
+        file_path = self.data_dir / "rainfall_statistics.csv"
+
+        df = pd.read_csv(
+            file_path, encoding="utf-8-sig"
+        )
+
+        plt.figure(figsize=(10, 6))
+
+        bars = plt.bar(
+            df["rain_type"],
+            df["mean_pm25"],
+            color=["steelblue", "sandybrown"],
+            width=0.5
+        )
+
+        # 顯示平均濃度及有效觀測天數
+        for bar, days in zip(bars, df["valid_days"]):
+
+            height = bar.get_height()
+
+            plt.text(
+                bar.get_x() + bar.get_width() / 2,
+                height,
+                f"{height:.2f}\n(n={int(days)})",
+                ha="center",
+                va="bottom"
+            )
+
+        plt.title("高雄市降雨日與非降雨日 PM2.5 平均濃度比較")
+        plt.xlabel("降雨分類")
+        plt.ylabel("PM2.5 (μg/m³)")
+        plt.ylim(0, df["mean_pm25"].max() * 1.25)
+        plt.grid(axis="y", alpha=0.3)
+
+        plt.figtext(
+            0.5, 0.01,
+            "微量降雨歸入非降雨日，降雨量缺失日期不參與比較",
+            ha="center",
+            fontsize=10
+        )
+
+        plt.tight_layout(rect=[0, 0.05, 1, 1])
+
+        output = self.charts_dir / "rainfall_comparison.png"
+
+        plt.savefig(output, dpi=300)
+        plt.close()
+
+        print("降雨日與非降雨日統計：")
+        print(df[["rain_type", "mean_pm25", "valid_days"]])
+
+        print("有效比較天數：", df["valid_days"].sum())
+        print("降雨比較圖已儲存：", output)
+
 # 獨立測試程式
 if __name__ == "__main__":
 
@@ -779,3 +836,4 @@ if __name__ == "__main__":
     visualizer.plot_pm25_season()
     visualizer.plot_weather_scatter()
     visualizer.plot_correlation_heatmap()
+    visualizer.plot_rainfall_comparison()
