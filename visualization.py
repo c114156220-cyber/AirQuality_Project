@@ -91,7 +91,66 @@ class DataVisualizer:
         plt.close()
 
         print("PM2.5 趨勢測試圖已儲存：", output)
-        
+
+    # 繪製年度 PM2.5 平均濃度測試圖
+    def plot_pm25_yearly_test(self):
+
+        # 1. 讀取原始資料
+        df = self.load_pm25()
+
+        # 2. 轉換日期與濃度格式
+        df["monitordate"] = pd.to_datetime(
+            df["monitordate"], errors="coerce"
+        )
+
+        df["concentration"] = pd.to_numeric(
+            df["concentration"], errors="coerce"
+        )
+
+        # 3. 暫時排除無效濃度
+        df = df[df["concentration"] >= 0]
+
+        # 4. 計算每日平均濃度
+        daily = df.groupby("monitordate")[
+            "concentration"
+        ].mean()
+
+        # 5. 計算各年度平均濃度
+        yearly = daily.groupby(daily.index.year).mean()
+
+        # 6. 建立長條圖
+        plt.figure(figsize=(10, 6))
+
+        plt.bar(
+            yearly.index.astype(str),
+            yearly.values,
+            color="steelblue"
+        )
+
+        # 7. 顯示各年度平均數值
+        for i, value in enumerate(yearly.values):
+            plt.text(
+                i, value,
+                f"{value:.2f}",
+                ha="center",
+                va="bottom"
+            )
+
+        # 8. 設定圖表格式
+        plt.title("高雄市各年度 PM2.5 平均濃度（測試）")
+        plt.xlabel("年份（2026 年資料截至 12 月 7 日）")
+        plt.ylabel("PM2.5 (μg/m³)")
+        plt.grid(axis="y", alpha=0.3)
+        plt.tight_layout()
+
+        # 9. 儲存圖表
+        output = self.charts_dir / "pm25_yearly_test.png"
+
+        plt.savefig(output, dpi=300)
+        plt.close()
+
+        print("年度比較測試圖已儲存：", output)
+
 # 獨立測試程式
 if __name__ == "__main__":
 
@@ -113,3 +172,4 @@ if __name__ == "__main__":
     print("視覺化基礎架構測試完成！")
 
     visualizer.plot_pm25_trend_test()
+    visualizer.plot_pm25_yearly_test()
