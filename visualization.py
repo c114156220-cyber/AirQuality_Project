@@ -622,6 +622,73 @@ class DataVisualizer:
 
         print("正式季節箱型圖已儲存：", output)
 
+    # 氣象因素與 PM2.5 散布圖
+    def plot_weather_scatter(self):
+
+        file_path = self.data_dir / "merged_data.csv"
+
+        df = pd.read_csv(
+            file_path, encoding="utf-8-sig"
+        )
+
+        # 設定氣象欄位及中文名稱
+        factors = [
+            ("temperature", "氣溫 (°C)"),
+            ("humidity", "相對濕度 (%)"),
+            ("wind_speed", "風速 (m/s)"),
+            ("rainfall", "降雨量 (mm)")
+        ]
+
+        # 建立 2×2 圖表
+        fig, axes = plt.subplots(
+            2, 2, figsize=(14, 10)
+        )
+
+        for ax, (column, label) in zip(
+            axes.flatten(), factors
+        ):
+
+            # 僅排除本張圖需要的缺失值
+            valid = df[[column, "pm25"]].dropna()
+
+            ax.scatter(
+                valid[column],
+                valid["pm25"],
+                color="steelblue",
+                alpha=0.5,
+                s=15
+            )
+
+            ax.set_title(
+                f"{label} 與 PM2.5（n={len(valid)}）"
+            )
+
+            ax.set_xlabel(label)
+            ax.set_ylabel("PM2.5 (μg/m³)")
+            ax.grid(alpha=0.3)
+
+            print(label, "有效資料筆數：", len(valid))
+
+        fig.suptitle(
+            "高雄市氣象因素與 PM2.5 濃度關聯",
+            fontsize=18
+        )
+
+        fig.text(
+            0.5, 0.01,
+            "研究期間：2022-01-01 至 2026-12-07",
+            ha="center"
+        )
+
+        plt.tight_layout(rect=[0, 0.04, 1, 0.95])
+
+        output = self.charts_dir / "weather_scatter.png"
+
+        plt.savefig(output, dpi=300)
+        plt.close()
+
+        print("氣象因素散布圖已儲存：", output)
+
 # 獨立測試程式
 if __name__ == "__main__":
 
@@ -652,3 +719,4 @@ if __name__ == "__main__":
     visualizer.plot_pm25_monthly()
     visualizer.plot_pm25_station()
     visualizer.plot_pm25_season()
+    visualizer.plot_weather_scatter()
