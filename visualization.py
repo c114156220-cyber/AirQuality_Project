@@ -381,6 +381,11 @@ class DataVisualizer:
         plt.xlabel("日期")
         plt.ylabel("PM2.5 (μg/m³)")
         plt.grid(alpha=0.3)
+                # 限制圖表日期為研究期間
+        plt.xlim(
+            pd.Timestamp("2022-01-01"),
+            pd.Timestamp("2026-12-07")
+        )
         plt.tight_layout()
 
         output = self.charts_dir / "pm25_trend.png"
@@ -723,7 +728,9 @@ class DataVisualizer:
         plt.title("高雄市氣象因素與 PM2.5 相關性熱力圖")
         plt.xticks(rotation=0)
         plt.yticks(rotation=0)
-
+        # 移除不必要的座標軸名稱
+        plt.xlabel("")
+        plt.ylabel("")
         plt.tight_layout()
 
         output = self.charts_dir / "correlation_heatmap.png"
