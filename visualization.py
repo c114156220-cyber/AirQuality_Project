@@ -347,6 +347,50 @@ class DataVisualizer:
 
         print("季節箱型測試圖已儲存：", output)
 
+    # 正式 PM2.5 每日趨勢折線圖
+    def plot_pm25_trend(self):
+
+        file_path = self.data_dir / "pm25_daily.csv"
+
+        df = pd.read_csv(
+            file_path, encoding="utf-8-sig"
+        )
+
+        df["date"] = pd.to_datetime(df["date"])
+
+        df = df.sort_values("date")
+
+        # 保留完整研究日期，缺失日期不補值
+        dates = pd.date_range(
+            "2022-01-01", "2026-12-07"
+        )
+
+        daily = df.set_index("date")["pm25"]
+        daily = daily.reindex(dates)
+
+        plt.figure(figsize=(14, 6))
+
+        plt.plot(
+            daily.index,
+            daily.values,
+            color="steelblue",
+            linewidth=0.8
+        )
+
+        plt.title("高雄市 PM2.5 每日平均濃度趨勢")
+        plt.xlabel("日期")
+        plt.ylabel("PM2.5 (μg/m³)")
+        plt.grid(alpha=0.3)
+        plt.tight_layout()
+
+        output = self.charts_dir / "pm25_trend.png"
+
+        plt.savefig(output, dpi=300)
+        plt.close()
+
+        print("有效觀測天數：", daily.count())
+        print("缺少觀測天數：", daily.isna().sum())
+        print("正式趨勢圖已儲存：", output)
 
 # 獨立測試程式
 if __name__ == "__main__":
@@ -373,3 +417,4 @@ if __name__ == "__main__":
     visualizer.plot_pm25_monthly_test()
     visualizer.plot_pm25_station_test()
     visualizer.plot_pm25_season_test()
+    visualizer.plot_pm25_trend()
