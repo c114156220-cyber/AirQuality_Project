@@ -445,6 +445,69 @@ class DataVisualizer:
         print(yearly.round(2))
         print("正式年度比較圖已儲存：", output)
 
+    # 正式 PM2.5 月份平均濃度比較圖
+    def plot_pm25_monthly(self):
+
+        file_path = self.data_dir / "pm25_daily.csv"
+
+        df = pd.read_csv(
+            file_path, encoding="utf-8-sig"
+        )
+
+        df["date"] = pd.to_datetime(df["date"])
+
+        # 取得月份
+        df["month"] = df["date"].dt.month
+
+        # 計算各月份的平均濃度
+        monthly = df.groupby("month")["pm25"].mean()
+
+        plt.figure(figsize=(12, 6))
+
+        bars = plt.bar(
+            monthly.index,
+            monthly.values,
+            color="steelblue"
+        )
+
+        # 顯示長條數值
+        for bar in bars:
+            height = bar.get_height()
+
+            plt.text(
+                bar.get_x() + bar.get_width() / 2,
+                height,
+                f"{height:.2f}",
+                ha="center",
+                va="bottom"
+            )
+
+        plt.title("高雄市各月份 PM2.5 平均濃度")
+        plt.xlabel("月份")
+        plt.ylabel("PM2.5 (μg/m³)")
+        plt.xticks(range(1, 13))
+        plt.ylim(0, monthly.max() * 1.15)
+        plt.grid(axis="y", alpha=0.3)
+
+        plt.figtext(
+            0.5, 0.01,
+            "研究期間：2022-01-01 至 2026-12-07",
+            ha="center"
+        )
+
+        plt.tight_layout(rect=[0, 0.04, 1, 1])
+
+        output = self.charts_dir / "pm25_monthly.png"
+
+        plt.savefig(output, dpi=300)
+        plt.close()
+
+        print("各月份 PM2.5 平均濃度：")
+        print(monthly.round(2))
+        print("各月份有效觀測天數：")
+        print(df.groupby("month")["pm25"].count())
+        print("正式月份比較圖已儲存：", output)
+
 # 獨立測試程式
 if __name__ == "__main__":
 
@@ -472,3 +535,4 @@ if __name__ == "__main__":
     visualizer.plot_pm25_season_test()
     visualizer.plot_pm25_trend()
     visualizer.plot_pm25_yearly()
+    visualizer.plot_pm25_monthly()
