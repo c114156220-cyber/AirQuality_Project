@@ -395,19 +395,14 @@ class DataVisualizer:
     # 正式 PM2.5 年度平均濃度比較圖
     def plot_pm25_yearly(self):
 
-        file_path = self.data_dir / "pm25_daily.csv"
+        file_path = self.data_dir / "yearly_statistics.csv"
 
         df = pd.read_csv(
             file_path, encoding="utf-8-sig"
         )
 
-        df["date"] = pd.to_datetime(df["date"])
-
-        # 取得年份
-        df["year"] = df["date"].dt.year
-
-        # 計算各年度每日濃度的平均值
-        yearly = df.groupby("year")["pm25"].mean()
+        # 直接使用正式年度統計結果
+        yearly = df.set_index("year")["mean_pm25"].sort_index()
 
         plt.figure(figsize=(10, 6))
 
@@ -448,19 +443,14 @@ class DataVisualizer:
     # 正式 PM2.5 月份平均濃度比較圖
     def plot_pm25_monthly(self):
 
-        file_path = self.data_dir / "pm25_daily.csv"
+        file_path = self.data_dir / "monthly_statistics.csv"
 
         df = pd.read_csv(
             file_path, encoding="utf-8-sig"
         )
 
-        df["date"] = pd.to_datetime(df["date"])
-
-        # 取得月份
-        df["month"] = df["date"].dt.month
-
-        # 計算各月份的平均濃度
-        monthly = df.groupby("month")["pm25"].mean()
+        # 直接使用正式月份統計結果
+        monthly = df.set_index("month")["mean_pm25"].sort_index()
 
         plt.figure(figsize=(12, 6))
 
@@ -505,7 +495,7 @@ class DataVisualizer:
         print("各月份 PM2.5 平均濃度：")
         print(monthly.round(2))
         print("各月份有效觀測天數：")
-        print(df.groupby("month")["pm25"].count())
+        print(df.set_index("month")["valid_days"].sort_index())
         print("正式月份比較圖已儲存：", output)
 
     # 正式 PM2.5 各測站平均濃度比較圖
