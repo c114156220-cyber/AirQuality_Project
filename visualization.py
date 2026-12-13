@@ -392,6 +392,59 @@ class DataVisualizer:
         print("缺少觀測天數：", daily.isna().sum())
         print("正式趨勢圖已儲存：", output)
 
+    # 正式 PM2.5 年度平均濃度比較圖
+    def plot_pm25_yearly(self):
+
+        file_path = self.data_dir / "pm25_daily.csv"
+
+        df = pd.read_csv(
+            file_path, encoding="utf-8-sig"
+        )
+
+        df["date"] = pd.to_datetime(df["date"])
+
+        # 取得年份
+        df["year"] = df["date"].dt.year
+
+        # 計算各年度每日濃度的平均值
+        yearly = df.groupby("year")["pm25"].mean()
+
+        plt.figure(figsize=(10, 6))
+
+        bars = plt.bar(
+            yearly.index.astype(str),
+            yearly.values,
+            color="steelblue"
+        )
+
+        # 顯示每個長條的數值
+        for bar in bars:
+            height = bar.get_height()
+
+            plt.text(
+                bar.get_x() + bar.get_width() / 2,
+                height,
+                f"{height:.2f}",
+                ha="center",
+                va="bottom"
+            )
+
+        plt.title("高雄市各年度 PM2.5 平均濃度")
+        plt.xlabel("年度（2026 年統計至 12 月 7 日）")
+        plt.ylabel("PM2.5 (μg/m³)")
+        plt.ylim(0, yearly.max() * 1.15)
+        plt.grid(axis="y", alpha=0.3)
+        plt.tight_layout()
+
+        output = self.charts_dir / "pm25_yearly.png"
+
+        plt.savefig(output, dpi=300)
+        plt.close()
+
+        print("各年度 PM2.5 平均濃度：")
+        print(yearly.round(2))
+        print("正式年度比較圖已儲存：", output)
+
 # 獨立測試程式
 if __name__ == "__main__":
 
@@ -418,3 +471,4 @@ if __name__ == "__main__":
     visualizer.plot_pm25_station_test()
     visualizer.plot_pm25_season_test()
     visualizer.plot_pm25_trend()
+    visualizer.plot_pm25_yearly()
