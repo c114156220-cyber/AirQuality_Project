@@ -689,6 +689,64 @@ class DataVisualizer:
 
         print("氣象因素散布圖已儲存：", output)
 
+    # 正式氣象因素與 PM2.5 相關性熱力圖
+    def plot_correlation_heatmap(self):
+
+        file_path = self.data_dir / "correlation_matrix.csv"
+
+        # 讀取組員 A 的相關係數矩陣
+        df = pd.read_csv(
+            file_path,
+            encoding="utf-8-sig",
+            index_col=0
+        )
+
+        # 將欄位名稱轉為中文顯示
+        labels = {
+            "pm25": "PM2.5",
+            "temperature": "氣溫",
+            "humidity": "相對濕度",
+            "wind_speed": "風速",
+            "rainfall": "降雨量"
+        }
+
+        df = df.rename(
+            index=labels,
+            columns=labels
+        )
+
+        plt.figure(figsize=(10, 8))
+
+        sns.heatmap(
+            df,
+            annot=True,
+            fmt=".2f",
+            cmap="RdBu_r",
+            vmin=-1,
+            vmax=1,
+            center=0,
+            square=True,
+            linewidths=0.5,
+            cbar_kws={"label": "相關係數"}
+        )
+
+        plt.title("高雄市氣象因素與 PM2.5 相關性熱力圖")
+        plt.xticks(rotation=0)
+        plt.yticks(rotation=0)
+
+        plt.tight_layout()
+
+        output = self.charts_dir / "correlation_heatmap.png"
+
+        plt.savefig(output, dpi=300)
+        plt.close()
+
+        print("相關係數矩陣：")
+        print(df.round(4))
+
+        print("矩陣大小：", df.shape)
+        print("相關性熱力圖已儲存：", output)
+
 # 獨立測試程式
 if __name__ == "__main__":
 
@@ -720,3 +778,4 @@ if __name__ == "__main__":
     visualizer.plot_pm25_station()
     visualizer.plot_pm25_season()
     visualizer.plot_weather_scatter()
+    visualizer.plot_correlation_heatmap()
