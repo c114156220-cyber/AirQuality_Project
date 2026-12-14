@@ -1,6 +1,6 @@
-# 匯入資料擷取及資料分析類別
 from crawler import DataCrawler
 from analysis import DataAnalyzer
+from visualization import DataVisualizer
 
 
 # 主程式
@@ -127,9 +127,24 @@ def main():
 
 
     # 第三階段：資料視覺化
-    # 待 visualization.py 完成後整合
+    print("\n========== 第三階段：資料視覺化 ==========")
 
-    print("\n目前已完成資料擷取與統計分析階段。")
+    # 建立視覺化物件
+    visualizer = DataVisualizer()
+
+    # 執行九類正式圖表
+    visualizer.run()
+
+    print("\n第三階段：資料視覺化完成！")
+
+    print("\n" + "=" * 50)
+    print("高雄市空氣品質與氣象因素分析系統")
+    print("所有階段執行完成！")
+    print("=" * 50)
+
+    print("資料分析結果：data/")
+    print("SQLite 資料庫：database/air_quality.db")
+    print("視覺化圖表：charts/")
 
 
 # 程式執行入口
